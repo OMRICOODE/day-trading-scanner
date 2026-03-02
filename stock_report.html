@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Stock Snapshot</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-soft: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --good: #22c55e;
+      --bad: #ef4444;
+      --warn: #f59e0b;
+      --border: #334155;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #1e293b 0%, var(--bg) 55%);
+      color: var(--text);
+    }
+
+    .page {
+      width: min(1200px, 95vw);
+      margin: 24px auto 40px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 1.75rem;
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 1px solid var(--accent);
+      color: var(--text);
+      background: #082f49;
+      padding: 9px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button:hover {
+      filter: brightness(1.1);
+    }
+
+    .last-updated {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .banner {
+      background: #172554;
+      border: 1px solid #1d4ed8;
+      color: #dbeafe;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 0.92rem;
+    }
+
+    .market-panel {
+      background: linear-gradient(170deg, #0b1328 0%, #111827 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .market-title {
+      margin: 0 0 8px;
+      font-size: 1rem;
+    }
+
+    .market-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    .market-item {
+      background: var(--panel-soft);
+      border: 1px solid #253045;
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .market-item h3 {
+      margin: 0 0 6px;
+      font-size: 0.95rem;
+      color: #cbd5e1;
+    }
+
+    .market-item .value {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .market-note {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.35;
+    }
+
+    .geo-panel {
+      background: linear-gradient(170deg, #1f172a 0%, #111827 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .geo-title {
+      margin: 0 0 8px;
+      font-size: 1rem;
+    }
+
+    .geo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .geo-box {
+      background: var(--panel-soft);
+      border: 1px solid #253045;
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .geo-box h3 {
+      margin: 0 0 6px;
+      font-size: 0.93rem;
+      color: #cbd5e1;
+    }
+
+    .geo-list {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 0.9rem;
+      line-height: 1.35;
+      color: #d1d5db;
+    }
+
+    .geo-list li {
+      margin-bottom: 5px;
+    }
+
+    .follow-panel {
+      background: linear-gradient(170deg, #0f1b1f 0%, #111827 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .follow-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .follow-title {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .follow-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .follow-controls input {
+      background: #0b1223;
+      border: 1px solid #334155;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 9px;
+      min-width: 170px;
+      text-transform: uppercase;
+    }
+
+    .follow-note {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .follow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 12px;
+    }
+
+    .follow-card {
+      background: var(--panel-soft);
+      border: 1px solid #253045;
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .follow-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .follow-card-head h3 {
+      margin: 0;
+      font-size: 0.98rem;
+    }
+
+    .tiny-btn {
+      border: 1px solid #64748b;
+      background: #1e293b;
+      font-size: 0.78rem;
+      padding: 5px 7px;
+      border-radius: 7px;
+      cursor: pointer;
+      color: #e2e8f0;
+    }
+
+    .rank-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .pill {
+      display: inline-block;
+      border-radius: 999px;
+      border: 1px solid #334155;
+      background: #0b1223;
+      padding: 3px 8px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+
+    .pill-good {
+      border-color: #16a34a;
+      color: #bbf7d0;
+    }
+
+    .pill-bad {
+      border-color: #dc2626;
+      color: #fecaca;
+    }
+
+    .follow-chart {
+      min-height: 200px;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-top: 8px;
+      background: #0b1020;
+    }
+
+    @media (max-width: 860px) {
+      .geo-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .error-banner {
+      background: #450a0a;
+      border: 1px solid #dc2626;
+      color: #fecaca;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: linear-gradient(170deg, var(--panel) 0%, #0b1223 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      min-height: 460px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-head {
+      padding: 12px 14px 8px;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ticker {
+      font-size: 1.08rem;
+      margin: 0;
+    }
+
+    .price {
+      font-size: 1.06rem;
+      font-weight: 700;
+    }
+
+    .pos {
+      color: var(--good);
+    }
+
+    .neg {
+      color: var(--bad);
+    }
+
+    .flat {
+      color: var(--muted);
+    }
+
+    .card-content {
+      padding: 10px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 0.88rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .section-label {
+      margin: 2px 0 4px;
+      color: #cbd5e1;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .list {
+      margin: 0;
+      padding-left: 17px;
+      color: #d1d5db;
+      font-size: 0.9rem;
+    }
+
+    .list li {
+      margin-bottom: 4px;
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    .flag-list {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 0.9rem;
+    }
+
+    .flag-list li {
+      margin-bottom: 5px;
+    }
+
+    .flag {
+      color: var(--warn);
+      font-weight: 600;
+    }
+
+    .ok {
+      color: var(--good);
+      font-weight: 600;
+    }
+
+    .new-tag {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #14532d;
+      color: #dcfce7;
+      border: 1px solid #22c55e;
+      vertical-align: middle;
+    }
+
+    .chart-wrap {
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #1f2937;
+      background: #0b1020;
+      min-height: 220px;
+    }
+
+    .chart-holder {
+      width: 100%;
+      height: 220px;
+    }
+
+    .sources {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      border-top: 1px solid #1f2937;
+      padding-top: 12px;
+    }
+
+    a {
+      color: #7dd3fc;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div>
+        <h1 class="title">Daily Stock Snapshot</h1>
+        <p class="subtitle">
+          Tickers: ASML, GOOGL, META, NFLX, NUVB, RYCEY, SMFG
+        </p>
+      </div>
+      <div class="actions">
+        <button id="refreshBtn">Refresh Today&apos;s Snapshot</button>
+        <span id="lastUpdated" class="last-updated">Last updated: waiting...</span>
+      </div>
+    </header>
+
+    <div id="infoBanner" class="banner">
+      Loading market data and headlines...
+    </div>
+
+    <section id="marketSummary" class="market-panel"></section>
+    <section id="geoSummary" class="geo-panel"></section>
+    <section class="follow-panel">
+      <div class="follow-head">
+        <h2 class="follow-title">Follow A Stock (Daily Buy Opportunity + Analyst View)</h2>
+        <div class="follow-controls">
+          <input id="followTickerInput" type="text" placeholder="Enter ticker (example: AAPL)">
+          <button id="addFollowTickerBtn" type="button">Add / Update</button>
+        </div>
+      </div>
+      <p class="follow-note">
+        Uses multiple inputs: analyst consensus trend + target/coverage + daily technical analysis and chart context.
+      </p>
+      <div id="followCards" class="follow-grid"></div>
+    </section>
+
+    <main id="cards" class="grid"></main>
+
+    <footer class="sources">
+      Sources: Finnhub.io API (quotes, candles, news, analyst trends) and TradingView (chart widget).
+      If Finnhub rate limits or a symbol is missing, the page keeps rendering available data with warnings.
+    </footer>
+  </div>
+
+  <script>
+    const TICKERS = ["ASML", "GOOGL", "META", "NFLX", "NUVB", "RYCEY", "SMFG"];
+    const MARKET_SYMBOLS = [
+      { label: "Nikkei 225", symbol: "^N225" },
+      { label: "S&P 500", symbol: "^GSPC" },
+      { label: "Dow Jones", symbol: "^DJI" },
+      { label: "QQQ", symbol: "QQQ" }
+    ];
+    const OIL_SYMBOLS = ["CL=F", "BZ=F"];
+    const FINNHUB_API_KEY = "d6ik009r01qm7dc7pln0d6ik009r01qm7dc7plng";
+    const FINNHUB_BASE = "https://finnhub.io/api/v1";
+
+    const TV_SYMBOL_MAP = {
+      ASML: "NASDAQ:ASML",
+      GOOGL: "NASDAQ:GOOGL",
+      META: "NASDAQ:META",
+      NFLX: "NASDAQ:NFLX",
+      NUVB: "NYSE:NUVB",
+      RYCEY: "OTC:RYCEY",
+      SMFG: "NYSE:SMFG"
+    };
+
+    const PRICE_MOVE_THRESHOLD = 3;
+    const VOLUME_SPIKE_RATIO = 1.5;
+
+    const EARNINGS_TERMS = [
+      "earnings", "eps", "revenue", "guidance", "quarter", "q1", "q2", "q3", "q4", "results"
+    ];
+    const ANALYST_TERMS = [
+      "analyst", "upgrade", "downgrade", "rating", "price target", "outperform", "underperform", "buy", "sell", "hold"
+    ];
+    const MAJOR_NEWS_TERMS = [
+      "acquisition", "merger", "investigation", "lawsuit", "launch", "partnership", "approval", "regulatory"
+    ];
+    const GEOPOLITICAL_TERMS = [
+      "israel", "iran", "hormuz", "strait of hormuz", "missile", "strike", "conflict", "war",
+      "sanction", "retaliation", "ceasefire", "shipping lane", "tanker", "red sea", "middle east"
+    ];
+    const OIL_TERMS = [
+      "oil", "crude", "brent", "wti", "supply disruption", "energy prices", "refinery", "opec"
+    ];
+
+    const cardsEl = document.getElementById("cards");
+    const marketSummaryEl = document.getElementById("marketSummary");
+    const geoSummaryEl = document.getElementById("geoSummary");
+    const followTickerInput = document.getElementById("followTickerInput");
+    const addFollowTickerBtn = document.getElementById("addFollowTickerBtn");
+    const followCardsEl = document.getElementById("followCards");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const lastUpdatedEl = document.getElementById("lastUpdated");
+    const infoBanner = document.getElementById("infoBanner");
+    const SNAPSHOT_STATE_KEY = "dailyStockSnapshotStateV1";
+    const FOLLOWED_TICKERS_KEY = "followedTickersV1";
+    const FOLLOWED_STATE_KEY = "followedTickerStateV1";
+
+    function formatNumber(value) {
+      if (typeof value !== "number" || Number.isNaN(value)) return "N/A";
+      return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value);
+    }
+
+    function formatPrice(value) {
+      if (typeof value !== "number" || Number.isNaN(value)) return "N/A";
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        maximumFractionDigits: 2
+      }).format(value);
+    }
+
+    function formatPercent(value) {
+      if (typeof value !== "number" || Number.isNaN(value)) return "N/A";
+      return `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
+    }
+
+    function classifyMove(percent) {
+      if (typeof percent !== "number" || Number.isNaN(percent)) return "flat";
+      if (percent > 0.15) return "pos";
+      if (percent < -0.15) return "neg";
+      return "flat";
+    }
+
+    function containsAny(text, terms) {
+      const body = String(text || "").toLowerCase();
+      return terms.some((term) => body.includes(term));
+    }
+
+    function getDateISO(daysAgo = 0) {
+      const date = new Date();
+      date.setDate(date.getDate() - daysAgo);
+      return date.toISOString().slice(0, 10);
+    }
+
+    function getUnixNow() {
+      return Math.floor(Date.now() / 1000);
+    }
+
+    function getUnixDaysAgo(days) {
+      return getUnixNow() - (days * 24 * 60 * 60);
+    }
+
+    function mapFinnhubNewsItem(item) {
+      return {
+        uuid: String(item?.id || item?.datetime || item?.headline || ""),
+        title: item?.headline || "",
+        link: item?.url || "#",
+        publisher: item?.source || "Unknown source",
+        datetime: item?.datetime
+      };
+    }
+
+    function getNewsId(item) {
+      return item?.uuid || item?.link || item?.title || "";
+    }
+
+    function sanitizeTicker(input) {
+      return String(input || "").trim().toUpperCase().replace(/[^A-Z0-9^.=:-]/g, "");
+    }
+
+    function loadFollowedTickers() {
+      try {
+        const raw = localStorage.getItem(FOLLOWED_TICKERS_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.map(sanitizeTicker).filter(Boolean).slice(0, 10);
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function saveFollowedTickers(tickers) {
+      try {
+        localStorage.setItem(FOLLOWED_TICKERS_KEY, JSON.stringify(tickers.slice(0, 10)));
+      } catch (error) {
+        // Ignore storage errors to keep UI functional.
+      }
+    }
+
+    function loadFollowedState() {
+      try {
+        const raw = localStorage.getItem(FOLLOWED_STATE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (error) {
+        return {};
+      }
+    }
+
+    function saveFollowedState(state) {
+      try {
+        localStorage.setItem(FOLLOWED_STATE_KEY, JSON.stringify(state));
+      } catch (error) {
+        // Ignore storage errors.
+      }
+    }
+
+    function loadPreviousState() {
+      try {
+        const raw = localStorage.getItem(SNAPSHOT_STATE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function saveCurrentState(state) {
+      try {
+        localStorage.setItem(SNAPSHOT_STATE_KEY, JSON.stringify(state));
+      } catch (error) {
+        // Keep page functional if storage is blocked.
+      }
+    }
+
+    function buildCurrentState(newsMap, geoContext, analysisByTicker) {
+      const tickerNewsIds = {};
+      const tickerFlags = {};
+
+      for (const ticker of TICKERS) {
+        tickerNewsIds[ticker] = (newsMap[ticker] || []).slice(0, 3).map(getNewsId).filter(Boolean);
+        tickerFlags[ticker] = (analysisByTicker[ticker]?.flags || []).slice();
+      }
+
+      return {
+        timestamp: Date.now(),
+        tickerNewsIds,
+        tickerFlags,
+        geoHeadlineIds: (geoContext.topHeadlines || []).slice(0, 3).map(getNewsId).filter(Boolean)
+      };
+    }
+
+    function compareState(previous, current) {
+      const delta = {
+        totalNewItems: 0,
+        isFirstRun: !previous,
+        newTickerNewsIds: {},
+        newTickerFlags: {},
+        newGeoHeadlineIds: []
+      };
+
+      if (!previous) {
+        return delta;
+      }
+
+      const prevGeo = new Set(previous.geoHeadlineIds || []);
+      for (const id of current.geoHeadlineIds || []) {
+        if (!prevGeo.has(id)) {
+          delta.newGeoHeadlineIds.push(id);
+          delta.totalNewItems += 1;
+        }
+      }
+
+      for (const ticker of TICKERS) {
+        const prevNews = new Set((previous.tickerNewsIds && previous.tickerNewsIds[ticker]) || []);
+        const currNews = (current.tickerNewsIds && current.tickerNewsIds[ticker]) || [];
+        const newNews = currNews.filter((id) => !prevNews.has(id));
+        delta.newTickerNewsIds[ticker] = new Set(newNews);
+        delta.totalNewItems += newNews.length;
+
+        const prevFlags = new Set((previous.tickerFlags && previous.tickerFlags[ticker]) || []);
+        const currFlags = (current.tickerFlags && current.tickerFlags[ticker]) || [];
+        const newFlags = currFlags.filter((flag) => !prevFlags.has(flag));
+        delta.newTickerFlags[ticker] = newFlags;
+        delta.totalNewItems += newFlags.length;
+      }
+
+      return delta;
+    }
+
+    async function fetchFinnhubQuote(symbol) {
+      const url = `${FINNHUB_BASE}/quote?symbol=${encodeURIComponent(symbol)}&token=${FINNHUB_API_KEY}`;
+      const response = await fetch(url, { method: "GET", mode: "cors" });
+      if (!response.ok) {
+        throw new Error(`Quote request failed for ${symbol} (${response.status})`);
+      }
+      return response.json();
+    }
+
+    async function fetchFinnhubCandles(symbol, days = 90) {
+      const from = getUnixDaysAgo(days);
+      const to = getUnixNow();
+      const url = `${FINNHUB_BASE}/stock/candle?symbol=${encodeURIComponent(symbol)}&resolution=D&from=${from}&to=${to}&token=${FINNHUB_API_KEY}`;
+      const response = await fetch(url, { method: "GET", mode: "cors" });
+      if (!response.ok) {
+        throw new Error(`Candle request failed for ${symbol} (${response.status})`);
+      }
+      return response.json();
+    }
+
+    function normalizeFinnhubQuote(symbol, quotePayload, candlePayload) {
+      const price = quotePayload?.c;
+      const dayPercent = quotePayload?.dp;
+      const closes = Array.isArray(candlePayload?.c) ? candlePayload.c.filter((v) => typeof v === "number") : [];
+      const volumes = Array.isArray(candlePayload?.v) ? candlePayload.v.filter((v) => typeof v === "number") : [];
+      const latestVolume = volumes.length > 0 ? volumes[volumes.length - 1] : null;
+      const avgVol3m = volumes.length > 0 ? average(volumes.slice(-90)) : null;
+      const isNotFound =
+        !quotePayload ||
+        quotePayload?.error ||
+        (quotePayload?.t === 0 && Number(quotePayload?.c || 0) === 0) ||
+        (typeof price !== "number" && (!closes.length || candlePayload?.s === "no_data"));
+
+      return {
+        symbol,
+        regularMarketPrice: typeof price === "number" ? price : (closes.length ? closes[closes.length - 1] : null),
+        regularMarketChangePercent: typeof dayPercent === "number" ? dayPercent : null,
+        regularMarketVolume: latestVolume,
+        averageDailyVolume3Month: avgVol3m,
+        marketState: quotePayload?.t ? "open_or_recent" : "unknown",
+        notFound: Boolean(isNotFound),
+        fetchError: quotePayload?.error || null
+      };
+    }
+
+    async function fetchQuotesBySymbols(symbols, includeVolumeStats = true) {
+      const map = {};
+      const jobs = symbols.map(async (symbol) => {
+        try {
+          const [quotePayload, candlePayload] = await Promise.all([
+            fetchFinnhubQuote(symbol),
+            includeVolumeStats ? fetchFinnhubCandles(symbol, 90) : Promise.resolve(null)
+          ]);
+          map[symbol] = normalizeFinnhubQuote(symbol, quotePayload, candlePayload);
+        } catch (error) {
+          map[symbol] = {
+            symbol,
+            regularMarketPrice: null,
+            regularMarketChangePercent: null,
+            regularMarketVolume: null,
+            averageDailyVolume3Month: null,
+            marketState: "unknown",
+            notFound: true,
+            fetchError: String(error?.message || "Request failed")
+          };
+        }
+      });
+      await Promise.all(jobs);
+      return map;
+    }
+
+    async function fetchQuoteData() {
+      return fetchQuotesBySymbols(TICKERS, true);
+    }
+
+    async function fetchMarketSummaryData() {
+      return fetchQuotesBySymbols(MARKET_SYMBOLS.map((item) => item.symbol).concat(OIL_SYMBOLS), false);
+    }
+
+    async function fetchNewsForTicker(ticker) {
+      const from = getDateISO(3);
+      const to = getDateISO(0);
+      const url =
+        `${FINNHUB_BASE}/company-news?symbol=${encodeURIComponent(ticker)}` +
+        `&from=${from}&to=${to}&token=${FINNHUB_API_KEY}`;
+      const response = await fetch(url, { method: "GET", mode: "cors" });
+      if (!response.ok) {
+        throw new Error(`News request failed for ${ticker} (${response.status})`);
+      }
+      const payload = await response.json();
+      if (!Array.isArray(payload)) return [];
+      return payload.slice(0, 5).map(mapFinnhubNewsItem);
+    }
+
+    async function fetchNewsData() {
+      const newsMap = {};
+      const tasks = TICKERS.map(async (ticker) => {
+        try {
+          newsMap[ticker] = await fetchNewsForTicker(ticker);
+        } catch (error) {
+          newsMap[ticker] = [];
+        }
+      });
+      await Promise.all(tasks);
+      return newsMap;
+    }
+
+    async function fetchGeopoliticalNews() {
+      const url = `${FINNHUB_BASE}/news?category=general&token=${FINNHUB_API_KEY}`;
+      const response = await fetch(url, { method: "GET", mode: "cors" });
+      if (!response.ok) {
+        throw new Error(`Geopolitics news request failed (${response.status})`);
+      }
+      const payload = await response.json();
+      if (!Array.isArray(payload)) return [];
+      const mapped = payload.map(mapFinnhubNewsItem);
+      return mapped.filter((item) => containsAny(item.title, GEOPOLITICAL_TERMS.concat(OIL_TERMS))).slice(0, 8);
+    }
+
+    async function fetchAnalystSummary(symbol) {
+      const [recommendationRes, targetPriceRes] = await Promise.all([
+        fetch(`${FINNHUB_BASE}/stock/recommendation?symbol=${encodeURIComponent(symbol)}&token=${FINNHUB_API_KEY}`, { method: "GET", mode: "cors" }),
+        fetch(`${FINNHUB_BASE}/stock/price-target?symbol=${encodeURIComponent(symbol)}&token=${FINNHUB_API_KEY}`, { method: "GET", mode: "cors" })
+      ]);
+      if (!recommendationRes.ok || !targetPriceRes.ok) {
+        throw new Error(`Analyst request failed for ${symbol}`);
+      }
+      const recommendation = await recommendationRes.json();
+      const target = await targetPriceRes.json();
+      return {
+        recommendation: Array.isArray(recommendation) ? recommendation[0] : null,
+        target
+      };
+    }
+
+    async function fetchChartSeries(symbol) {
+      const payload = await fetchFinnhubCandles(symbol, 180);
+      const closes = Array.isArray(payload?.c) ? payload.c : [];
+      return closes.filter((v) => typeof v === "number" && !Number.isNaN(v));
+    }
+
+    function average(list) {
+      if (!list.length) return null;
+      return list.reduce((acc, v) => acc + v, 0) / list.length;
+    }
+
+    function calculateSMA(values, period) {
+      if (values.length < period) return null;
+      return average(values.slice(values.length - period));
+    }
+
+    function calculateRSI(values, period) {
+      if (values.length < period + 1) return null;
+      let gains = 0;
+      let losses = 0;
+      for (let i = values.length - period; i < values.length; i += 1) {
+        const diff = values[i] - values[i - 1];
+        if (diff > 0) gains += diff;
+        else losses += Math.abs(diff);
+      }
+      if (losses === 0) return 100;
+      const rs = gains / losses;
+      return 100 - (100 / (1 + rs));
+    }
+
+    function scoreToRank(score) {
+      if (score >= 1.5) return "Great Buy";
+      if (score >= 0.5) return "Buy";
+      if (score > -0.5) return "Hold";
+      if (score > -1.5) return "Sell";
+      return "Strong Sell";
+    }
+
+    function rankToScore(rank) {
+      if (rank === "Great Buy") return 2;
+      if (rank === "Buy") return 1;
+      if (rank === "Hold") return 0;
+      if (rank === "Sell") return -1;
+      return -2;
+    }
+
+    function recommendationKeyToRank(key) {
+      const val = String(key || "").toLowerCase();
+      if (val.includes("strong_buy") || val.includes("strongbuy")) return "Great Buy";
+      if (val.includes("buy")) return "Buy";
+      if (val.includes("hold")) return "Hold";
+      if (val.includes("sell")) return "Sell";
+      return "Hold";
+    }
+
+    function analyzeAnalystRank(analystSummary, quote) {
+      const trend = analystSummary?.recommendation || {};
+      const target = analystSummary?.target || {};
+      const totalVotes = (trend?.strongBuy || 0) + (trend?.buy || 0) + (trend?.hold || 0) + (trend?.sell || 0) + (trend?.strongSell || 0);
+      const weighted =
+        (1 * (trend?.strongBuy || 0)) +
+        (2 * (trend?.buy || 0)) +
+        (3 * (trend?.hold || 0)) +
+        (4 * (trend?.sell || 0)) +
+        (5 * (trend?.strongSell || 0));
+      const mean = totalVotes > 0 ? (weighted / totalVotes) : null;
+      const key = mean === null ? null : scoreToRank(3 - (mean - 2.5));
+      const targetMean = typeof target?.targetMean === "number" ? target.targetMean : null;
+      const opinions = totalVotes || null;
+      const trendText = `SB:${trend?.strongBuy ?? 0} B:${trend?.buy ?? 0} H:${trend?.hold ?? 0} S:${trend?.sell ?? 0} SS:${trend?.strongSell ?? 0}`;
+
+      let rank = "Hold";
+      if (typeof mean === "number") {
+        if (mean <= 1.8) rank = "Great Buy";
+        else if (mean <= 2.4) rank = "Buy";
+        else if (mean <= 3.1) rank = "Hold";
+        else if (mean <= 3.8) rank = "Sell";
+        else rank = "Strong Sell";
+      } else {
+        rank = recommendationKeyToRank(key);
+      }
+
+      return { rank, mean, key, targetMean, opinions, trendText };
+    }
+
+    function analyzeTechnicalRank(closes) {
+      if (!Array.isArray(closes) || closes.length < 55) {
+        return { rank: "Hold", detail: "Not enough price history for full technical scoring." };
+      }
+      const last = closes[closes.length - 1];
+      const prev = closes[closes.length - 2];
+      const sma20 = calculateSMA(closes, 20);
+      const sma50 = calculateSMA(closes, 50);
+      const rsi14 = calculateRSI(closes, 14);
+      let score = 0;
+
+      if (typeof sma20 === "number" && typeof sma50 === "number") {
+        if (last > sma20 && sma20 > sma50) score += 1.2;
+        else if (last < sma20 && sma20 < sma50) score -= 1.2;
+      }
+      if (last > prev) score += 0.4;
+      else score -= 0.4;
+      if (typeof rsi14 === "number") {
+        if (rsi14 >= 45 && rsi14 <= 65) score += 0.4;
+        if (rsi14 > 75) score -= 0.6;
+        if (rsi14 < 30) score += 0.3;
+      }
+
+      return {
+        rank: scoreToRank(score),
+        detail: `Price ${formatPrice(last)}, SMA20 ${formatPrice(sma20)}, SMA50 ${formatPrice(sma50)}, RSI14 ${typeof rsi14 === "number" ? rsi14.toFixed(1) : "N/A"}`
+      };
+    }
+
+    function getPillClass(rank) {
+      if (rank === "Great Buy" || rank === "Buy") return "pill pill-good";
+      if (rank === "Sell" || rank === "Strong Sell") return "pill pill-bad";
+      return "pill";
+    }
+
+    function combineRanks(analystRank, technicalRank) {
+      const analystScore = rankToScore(analystRank);
+      const technicalScore = rankToScore(technicalRank);
+      const total = analystScore * 0.6 + technicalScore * 0.4;
+      const rank = scoreToRank(total);
+      let opportunity = "No clear edge right now; wait for better setup or fresh catalyst.";
+      if (rank === "Great Buy" || rank === "Buy") {
+        opportunity = "Potential buy opportunity: analyst support and technical trend are constructive.";
+      } else if (rank === "Sell" || rank === "Strong Sell") {
+        opportunity = "Risk is elevated: trend and/or analyst view suggest caution over new buys.";
+      }
+      return { rank, opportunity };
+    }
+
+    async function renderFollowedStocks() {
+      const followed = loadFollowedTickers();
+      if (!followed.length) {
+        followCardsEl.innerHTML = "<p class='note'>No custom ticker yet. Add one above to track daily buy/sell/hold signals.</p>";
+        saveFollowedState({});
+        return;
+      }
+
+      const previous = loadFollowedState();
+      const nextState = {};
+      const blocks = [];
+
+      for (const symbol of followed) {
+        const [singleQuoteMap, analystSummary, closes, news] = await Promise.all([
+          fetchQuotesBySymbols([symbol], false).catch(() => ({})),
+          fetchAnalystSummary(symbol).catch(() => ({})),
+          fetchChartSeries(symbol).catch(() => []),
+          fetchNewsForTicker(symbol).catch(() => [])
+        ]);
+
+        const quote = singleQuoteMap[symbol] || {};
+        const analyst = analyzeAnalystRank(analystSummary, quote);
+        const technical = analyzeTechnicalRank(closes);
+        const combined = combineRanks(analyst.rank, technical.rank);
+        const newIds = news.slice(0, 2).map(getNewsId).filter(Boolean);
+
+        const prev = previous[symbol] || null;
+        const isRankNew = prev && prev.combinedRank !== combined.rank;
+        const prevNewsSet = new Set((prev?.newsIds || []));
+        const hasNewHeadline = newIds.some((id) => !prevNewsSet.has(id));
+
+        nextState[symbol] = {
+          combinedRank: combined.rank,
+          analystRank: analyst.rank,
+          technicalRank: technical.rank,
+          newsIds: newIds
+        };
+
+        const chartId = `follow-chart-${symbol}`;
+        blocks.push(`
+          <article class="follow-card">
+            <div class="follow-card-head">
+              <h3>${symbol} ${isRankNew ? '<span class="new-tag">NEW</span>' : ""}</h3>
+              <button class="tiny-btn" data-remove-follow="${symbol}" type="button">Remove</button>
+            </div>
+            <div class="meta">
+              <span>Price: ${formatPrice(quote?.regularMarketPrice)}</span>
+              <span>Day: ${formatPercent(quote?.regularMarketChangePercent)}</span>
+              <span>Analysts: ${analyst.opinions ?? "N/A"}</span>
+            </div>
+            ${quote?.notFound ? '<p class="note">Ticker not found/limited on Finnhub. Try another symbol format.</p>' : ""}
+            <div class="rank-row">
+              <span class="${getPillClass(analyst.rank)}">Analyst: ${analyst.rank}</span>
+              <span class="${getPillClass(technical.rank)}">Technical: ${technical.rank}</span>
+              <span class="${getPillClass(combined.rank)}">Overall: ${combined.rank}</span>
+            </div>
+            <ul class="list">
+              <li>Analyst trend split: ${analyst.trendText}</li>
+              <li>Analyst mean: ${typeof analyst.mean === "number" ? analyst.mean.toFixed(2) : "N/A"} | Target: ${formatPrice(analyst.targetMean)}</li>
+              <li>${technical.detail}</li>
+              <li>${combined.opportunity}</li>
+            </ul>
+            <p class="section-label">Newest headlines ${hasNewHeadline ? '<span class="new-tag">NEW</span>' : ""}</p>
+            <ul class="list">
+              ${
+                news.length
+                  ? news.slice(0, 2).map((item) => {
+                      const id = getNewsId(item);
+                      const isNew = prev && !prevNewsSet.has(id);
+                      return `<li><a href="${item?.link || "#"}" target="_blank" rel="noopener noreferrer">${item?.title || "Untitled headline"}</a>${isNew ? ' <span class="new-tag">NEW</span>' : ""}</li>`;
+                    }).join("")
+                  : "<li>No fresh headlines available.</li>"
+              }
+            </ul>
+            <div class="follow-chart" id="${chartId}"></div>
+          </article>
+        `);
+      }
+
+      followCardsEl.innerHTML = blocks.join("");
+      for (const symbol of followed) {
+        createTradingViewWidget(`follow-chart-${symbol}`, symbol);
+      }
+
+      followCardsEl.querySelectorAll("[data-remove-follow]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = sanitizeTicker(btn.getAttribute("data-remove-follow"));
+          const next = loadFollowedTickers().filter((item) => item !== target);
+          saveFollowedTickers(next);
+          renderFollowedStocks();
+        });
+      });
+
+      saveFollowedState(nextState);
+    }
+
+    function buildGeopoliticalContext(geoNews, marketMap) {
+      const titles = geoNews.map((n) => n?.title || "").filter(Boolean);
+      const geoHit = titles.some((t) => containsAny(t, GEOPOLITICAL_TERMS));
+      const oilHit = titles.some((t) => containsAny(t, OIL_TERMS));
+
+      const cl = marketMap["CL=F"]?.regularMarketChangePercent;
+      const bz = marketMap["BZ=F"]?.regularMarketChangePercent;
+      const oilMoves = [cl, bz].filter((v) => typeof v === "number");
+      const avgOilMove = oilMoves.length > 0
+        ? oilMoves.reduce((acc, v) => acc + v, 0) / oilMoves.length
+        : null;
+
+      let riskLevel = "low";
+      if (geoHit || oilHit) riskLevel = "medium";
+      if ((typeof avgOilMove === "number" && Math.abs(avgOilMove) >= 2) || (geoHit && oilHit)) {
+        riskLevel = "high";
+      }
+
+      return {
+        riskLevel,
+        geoHit,
+        oilHit,
+        avgOilMove,
+        topHeadlines: geoNews.slice(0, 4)
+      };
+    }
+
+    function stockGeoImpactNote(ticker, context) {
+      if (context.riskLevel === "low") {
+        return null;
+      }
+
+      const oilUp = typeof context.avgOilMove === "number" && context.avgOilMove > 0.6;
+
+      if (ticker === "RYCEY") {
+        return oilUp
+          ? "Geopolitical/oil shock can lift defense demand but also pressure aviation from higher fuel costs."
+          : "Geopolitical tensions can support defense themes tied to RYCEY exposure.";
+      }
+      if (ticker === "ASML") {
+        return "Rising geopolitical tension can pressure global chip demand sentiment and cross-border supply confidence.";
+      }
+      if (ticker === "SMFG") {
+        return oilUp
+          ? "Higher oil prices can raise inflation/import costs in Japan and affect bank risk sentiment."
+          : "Risk-off geopolitical mood can tighten credit sentiment for financial stocks like SMFG.";
+      }
+      if (ticker === "NUVB") {
+        return "Biotech small caps can face extra pressure during risk-off geopolitical sessions.";
+      }
+      if (ticker === "GOOGL" || ticker === "META" || ticker === "NFLX") {
+        return oilUp
+          ? "Oil-driven inflation risk can weigh on growth/tech valuations and ad-spend sentiment."
+          : "Broader risk-off headlines can create volatility in mega-cap growth names.";
+      }
+      return "Geopolitical headlines can increase volatility in this stock.";
+    }
+
+    function analyzeTicker(ticker, quote, news, geoContext) {
+      const percent = quote?.regularMarketChangePercent;
+      const volume = quote?.regularMarketVolume;
+      const avgVolume = quote?.averageDailyVolume3Month;
+      const ratio = typeof volume === "number" && typeof avgVolume === "number" && avgVolume > 0
+        ? volume / avgVolume
+        : null;
+
+      const flags = [];
+
+      if (typeof percent === "number" && Math.abs(percent) >= PRICE_MOVE_THRESHOLD) {
+        flags.push(`Price moved ${formatPercent(percent)} (>= ${PRICE_MOVE_THRESHOLD}% threshold).`);
+      }
+
+      if (typeof ratio === "number" && ratio >= VOLUME_SPIKE_RATIO) {
+        flags.push(`Volume is ${ratio.toFixed(2)}x normal (>= ${VOLUME_SPIKE_RATIO}x threshold).`);
+      }
+
+      const titles = news.map((n) => n?.title || "").filter(Boolean);
+      const earningsMatches = titles.filter((title) => containsAny(title, EARNINGS_TERMS));
+      if (earningsMatches.length > 0) {
+        flags.push("Earnings-related headlines detected today.");
+      }
+
+      const analystMatches = titles.filter((title) => containsAny(title, ANALYST_TERMS));
+      if (analystMatches.length > 0) {
+        flags.push("Analyst rating/target-related headlines detected.");
+      }
+
+      const majorMatches = titles.filter((title) => containsAny(title, MAJOR_NEWS_TERMS));
+      if (majorMatches.length > 0 || titles.length > 0) {
+        flags.push("Major company news headlines are available.");
+      }
+
+      const geoNote = stockGeoImpactNote(ticker, geoContext);
+      if (geoNote) {
+        flags.push(geoNote);
+      }
+
+      const direction =
+        typeof percent !== "number" ? "was unavailable" :
+        percent > 0.15 ? "rose" :
+        percent < -0.15 ? "fell" : "was mostly flat";
+
+      const marketState = quote?.marketState ? String(quote.marketState).toLowerCase() : "unknown";
+      const mainNarrative = [];
+      mainNarrative.push(`${ticker} ${direction} today (${formatPercent(percent)}).`);
+
+      if (typeof ratio === "number") {
+        if (ratio >= VOLUME_SPIKE_RATIO) {
+          mainNarrative.push(`Trading activity was elevated at ${ratio.toFixed(2)}x average volume.`);
+        } else {
+          mainNarrative.push(`Volume tracked around ${ratio.toFixed(2)}x of the 3-month average.`);
+        }
+      } else {
+        mainNarrative.push("Volume comparison was not available from current quote fields.");
+      }
+
+      if (titles.length > 0) {
+        mainNarrative.push(`Top headline flow includes ${Math.min(3, titles.length)} notable items for review.`);
+      } else {
+        mainNarrative.push("No fresh company headlines were returned in this refresh cycle.");
+      }
+
+      mainNarrative.push(`Market state reported as ${marketState}.`);
+
+      return { flags, narrative: mainNarrative };
+    }
+
+    function createTradingViewWidget(targetId, ticker) {
+      const wrapper = document.getElementById(targetId);
+      if (!wrapper) return;
+
+      wrapper.innerHTML = "";
+
+      const container = document.createElement("div");
+      container.className = "tradingview-widget-container";
+
+      const chartDiv = document.createElement("div");
+      chartDiv.className = "chart-holder";
+
+      const script = document.createElement("script");
+      script.type = "text/javascript";
+      script.src = "https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js";
+      script.async = true;
+      script.text = JSON.stringify({
+        symbol: TV_SYMBOL_MAP[ticker] || `NASDAQ:${ticker}`,
+        width: "100%",
+        height: "220",
+        locale: "en",
+        dateRange: "1D",
+        colorTheme: "dark",
+        trendLineColor: "rgba(41, 98, 255, 1)",
+        underLineColor: "rgba(41, 98, 255, 0.3)",
+        underLineBottomColor: "rgba(41, 98, 255, 0)",
+        isTransparent: false,
+        autosize: true,
+        largeChartUrl: ""
+      });
+
+      container.appendChild(chartDiv);
+      container.appendChild(script);
+      wrapper.appendChild(container);
+    }
+
+    function renderMarketSummary(marketMap) {
+      const blocks = MARKET_SYMBOLS.map((item) => {
+        const quote = marketMap[item.symbol] || {};
+        const changeClass = classifyMove(quote?.regularMarketChangePercent);
+        return `
+          <article class="market-item">
+            <h3>${item.label}</h3>
+            <div class="value ${changeClass}">${formatPrice(quote?.regularMarketPrice)}</div>
+            <div class="${changeClass}">${formatPercent(quote?.regularMarketChangePercent)}</div>
+          </article>
+        `;
+      }).join("");
+
+      const nikkei = marketMap["^N225"]?.regularMarketChangePercent;
+      const spx = marketMap["^GSPC"]?.regularMarketChangePercent;
+      const dow = marketMap["^DJI"]?.regularMarketChangePercent;
+      const qqq = marketMap["QQQ"]?.regularMarketChangePercent;
+
+      const marketTone = [nikkei, spx, dow, qqq].filter((v) => typeof v === "number");
+      let toneText = "Market breadth data is limited in this refresh.";
+      if (marketTone.length > 0) {
+        const positiveCount = marketTone.filter((v) => v > 0.15).length;
+        const negativeCount = marketTone.filter((v) => v < -0.15).length;
+        if (positiveCount >= 3) {
+          toneText = "Most major benchmarks are higher today, showing broad risk-on momentum.";
+        } else if (negativeCount >= 3) {
+          toneText = "Most major benchmarks are lower today, pointing to broad risk-off pressure.";
+        } else {
+          toneText = "Benchmarks are mixed today, with no clear one-way trend across regions.";
+        }
+      }
+
+      marketSummaryEl.innerHTML = `
+        <h2 class="market-title">Global Market Snapshot (Nikkei 225, S&amp;P 500, Dow, QQQ)</h2>
+        <div class="market-grid">${blocks}</div>
+        <p class="market-note">${toneText}</p>
+      `;
+    }
+
+    function renderGeopoliticalSummary(geoContext, delta) {
+      const riskText =
+        geoContext.riskLevel === "high"
+          ? "High geopolitics/oil risk tone detected."
+          : geoContext.riskLevel === "medium"
+          ? "Moderate geopolitics/oil risk tone detected."
+          : "No clear elevated geopolitics/oil signal from current headlines.";
+
+      const oilText =
+        typeof geoContext.avgOilMove === "number"
+          ? `Crude proxy move (CL=F/BZ=F average): ${formatPercent(geoContext.avgOilMove)}`
+          : "Crude proxy move unavailable right now.";
+
+      const marketImpact = [];
+      if (geoContext.riskLevel === "high") {
+        marketImpact.push("Equity volatility may rise as traders price supply-disruption and policy-response risk.");
+      } else if (geoContext.riskLevel === "medium") {
+        marketImpact.push("Headline-driven volatility can increase, especially in energy-sensitive and risk assets.");
+      } else {
+        marketImpact.push("No broad stress signal yet, but monitor updates around Middle East headlines.");
+      }
+
+      if (typeof geoContext.avgOilMove === "number" && geoContext.avgOilMove >= 1.5) {
+        marketImpact.push("Rising oil prices can pressure inflation expectations, transport costs, and rate-cut hopes.");
+      } else if (typeof geoContext.avgOilMove === "number" && geoContext.avgOilMove <= -1.5) {
+        marketImpact.push("Falling oil prices can ease inflation pressure and support consumer-risk sentiment.");
+      }
+
+      geoSummaryEl.innerHTML = `
+        <h2 class="geo-title">Geopolitics &amp; Oil Risk (Important Things To Know)</h2>
+        <div class="geo-grid">
+          <div class="geo-box">
+            <h3>What happened</h3>
+            <ul class="geo-list">
+              <li>${riskText}</li>
+              <li>${oilText}</li>
+              ${
+                geoContext.topHeadlines.length > 0
+                  ? geoContext.topHeadlines.slice(0, 3).map((item) => {
+                      const id = getNewsId(item);
+                      const isNew = delta?.newGeoHeadlineIds?.includes(id);
+                      return `<li>${item?.title || "Headline unavailable"}${isNew ? ' <span class="new-tag">NEW</span>' : ""}</li>`;
+                    }).join("")
+                  : "<li>No geopolitics headlines returned by this refresh.</li>"
+              }
+            </ul>
+          </div>
+          <div class="geo-box">
+            <h3>How this can affect markets</h3>
+            <ul class="geo-list">
+              ${marketImpact.map((line) => `<li>${line}</li>`).join("")}
+              <li>If tensions escalate around Israel/Iran/Hormuz, oil shock risk can move global indices quickly.</li>
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCards(quoteMap, newsMap, hadQuoteError, geoContext, analysisByTicker, delta) {
+      cardsEl.innerHTML = "";
+      for (const ticker of TICKERS) {
+        const quote = quoteMap[ticker] || {};
+        const news = newsMap[ticker] || [];
+        const analysis = analysisByTicker[ticker] || { flags: [], narrative: [] };
+        const changeClass = classifyMove(quote?.regularMarketChangePercent);
+        const chartId = `chart-${ticker}`;
+        const tickerWarning = quote?.notFound
+          ? `<li class="flag">Ticker ${ticker} was not found or has limited Finnhub coverage.</li>`
+          : "";
+
+        const card = document.createElement("article");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-head">
+            <h2 class="ticker">${ticker}</h2>
+            <div class="price ${changeClass}">
+              ${formatPrice(quote?.regularMarketPrice)}
+              <span style="font-size:0.85rem; margin-left:6px;">${formatPercent(quote?.regularMarketChangePercent)}</span>
+            </div>
+          </div>
+          <div class="card-content">
+            <div class="meta">
+              <span>Volume: ${formatNumber(quote?.regularMarketVolume)}</span>
+              <span>Avg Vol(3M): ${formatNumber(quote?.averageDailyVolume3Month)}</span>
+            </div>
+
+            <p class="section-label">What happened today</p>
+            <ul class="list">
+              ${analysis.narrative.map((line) => `<li>${line}</li>`).join("")}
+            </ul>
+
+            <p class="section-label">Important to know</p>
+            <ul class="flag-list">
+              ${
+                analysis.flags.length > 0
+                  ? analysis.flags.map((flag) => `<li class="flag">${flag}</li>`).join("")
+                  : '<li class="ok">No major alert flags triggered by today&apos;s thresholds.</li>'
+              }
+              ${tickerWarning}
+              ${
+                (delta?.newTickerFlags?.[ticker] || []).length > 0
+                  ? `<li class="ok">${delta.newTickerFlags[ticker].length} new important alert(s) since your last refresh.</li>`
+                  : ""
+              }
+            </ul>
+
+            <p class="section-label">Top headlines</p>
+            <ul class="list">
+              ${
+                news.length > 0
+                  ? news.slice(0, 3).map((item) => {
+                      const title = item?.title || "Untitled headline";
+                      const link = item?.link || "#";
+                      const source = item?.publisher || "Unknown source";
+                      const itemId = getNewsId(item);
+                      const isNew = delta?.newTickerNewsIds?.[ticker]?.has(itemId);
+                      return `<li><a href="${link}" target="_blank" rel="noopener noreferrer">${title}</a> (${source})${isNew ? ' <span class="new-tag">NEW</span>' : ""}</li>`;
+                    }).join("")
+                  : "<li>No company headlines returned right now.</li>"
+              }
+            </ul>
+
+            <div class="chart-wrap" id="${chartId}"></div>
+            <p class="note">${hadQuoteError ? "Some Finnhub quote fields are unavailable (rate limit, symbol coverage, or request issue)." : "Quotes and headlines reflect the latest successful pull."}</p>
+          </div>
+        `;
+
+        cardsEl.appendChild(card);
+        createTradingViewWidget(chartId, ticker);
+      }
+    }
+
+    function setStatus(message, isError) {
+      infoBanner.textContent = message;
+      infoBanner.className = isError ? "banner error-banner" : "banner";
+    }
+
+    async function loadSnapshot() {
+      refreshBtn.disabled = true;
+      setStatus("Refreshing quotes, news, and charts...", false);
+
+      let quoteMap = {};
+      let marketMap = {};
+      let newsMap = {};
+      let geoNews = [];
+      let hadQuoteError = false;
+
+      try {
+        const [stockQuotes, marketQuotes] = await Promise.all([
+          fetchQuoteData(),
+          fetchMarketSummaryData()
+        ]);
+        quoteMap = stockQuotes;
+        marketMap = marketQuotes;
+      } catch (error) {
+        hadQuoteError = true;
+        setStatus("Finnhub quote data could not be fully loaded. Showing available chart/news context.", true);
+      }
+
+      try {
+        newsMap = await fetchNewsData();
+      } catch (error) {
+        setStatus("News requests were partially unavailable. Rendering best available snapshot.", true);
+      }
+
+      try {
+        geoNews = await fetchGeopoliticalNews();
+      } catch (error) {
+        geoNews = [];
+      }
+
+      const geoContext = buildGeopoliticalContext(geoNews, marketMap);
+      const analysisByTicker = {};
+      for (const ticker of TICKERS) {
+        analysisByTicker[ticker] = analyzeTicker(ticker, quoteMap[ticker] || {}, newsMap[ticker] || [], geoContext);
+      }
+      const currentState = buildCurrentState(newsMap, geoContext, analysisByTicker);
+      const previousState = loadPreviousState();
+      const delta = compareState(previousState, currentState);
+
+      if (!hadQuoteError) {
+        if (delta.isFirstRun) {
+          setStatus("Snapshot ready. This is your baseline refresh; new updates will be marked next refresh.", false);
+        } else if (delta.totalNewItems > 0) {
+          setStatus(`Snapshot ready. ${delta.totalNewItems} new update(s) detected since your last refresh.`, false);
+        } else {
+          setStatus("Snapshot ready. No new updates detected since your last refresh.", false);
+        }
+      }
+
+      renderMarketSummary(marketMap);
+      renderGeopoliticalSummary(geoContext, delta);
+      renderCards(quoteMap, newsMap, hadQuoteError, geoContext, analysisByTicker, delta);
+      await renderFollowedStocks();
+      saveCurrentState(currentState);
+
+      const now = new Date();
+      lastUpdatedEl.textContent = `Last updated: ${now.toLocaleString()}`;
+
+      refreshBtn.disabled = false;
+    }
+
+    addFollowTickerBtn.addEventListener("click", async () => {
+      const ticker = sanitizeTicker(followTickerInput.value);
+      if (!ticker) return;
+      const followed = loadFollowedTickers();
+      if (!followed.includes(ticker)) {
+        followed.unshift(ticker);
+      }
+      saveFollowedTickers(followed.slice(0, 10));
+      followTickerInput.value = "";
+      await renderFollowedStocks();
+    });
+
+    followTickerInput.addEventListener("keydown", async (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      addFollowTickerBtn.click();
+    });
+
+    refreshBtn.addEventListener("click", loadSnapshot);
+    loadSnapshot();
+  </script>
+</body>
+</html>

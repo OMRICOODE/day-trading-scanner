@@ -1,0 +1,182 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Day Trading Scanner Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f6f8fb; color: #1f2937; }
+    h1 { margin-bottom: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(250px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+    .title { font-size: 13px; color: #6b7280; margin-bottom: 4px; }
+    .value { font-size: 24px; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; }
+    th, td { font-size: 13px; border-bottom: 1px solid #eef2f7; padding: 8px; text-align: left; }
+    th { background: #f9fafb; font-weight: 600; }
+    .section { margin-top: 16px; }
+    .green { color: #16a34a; }
+    .red { color: #dc2626; }
+    .controls { display: flex; gap: 8px; margin-bottom: 12px; }
+    button { background: #0d57d9; color: #fff; border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+    button.secondary { background: #4b5563; }
+  </style>
+</head>
+<body>
+  <h1>Day Trading Scanner Dashboard</h1>
+  <p>Israel timezone display | Demo paper trading auto-mode ($100,000 start)</p>
+
+  <div class="controls">
+    <button onclick="manualScan()">Run Scan Now</button>
+    <button class="secondary" onclick="generateReport()">Generate Report</button>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div class="title">Cash Balance</div><div class="value" id="balance">$0</div></div>
+    <div class="card"><div class="title">Total Portfolio Value</div><div class="value" id="totalValue">$0</div></div>
+    <div class="card"><div class="title">Total Return</div><div class="value" id="returnPct">0%</div></div>
+    <div class="card"><div class="title">Win Rate</div><div class="value" id="winRate">0%</div></div>
+    <div class="card"><div class="title">Open Positions</div><div class="value" id="openCount">0</div></div>
+    <div class="card"><div class="title">Auto-Executed Signals</div><div class="value" id="pendingCount">0</div></div>
+  </div>
+
+  <div class="section">
+    <h3>Open Positions (Live P&L)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Symbol</th>
+          <th>Entry</th>
+          <th>Current</th>
+          <th>Shares</th>
+          <th>P&L $</th>
+          <th>P&L %</th>
+          <th>SL</th>
+          <th>TP</th>
+        </tr>
+      </thead>
+      <tbody id="openRows"></tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h3>Closed Trades History</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Symbol</th>
+          <th>Entry</th>
+          <th>Exit</th>
+          <th>Shares</th>
+          <th>P&L $</th>
+          <th>P&L %</th>
+          <th>Reason</th>
+          <th>Signals</th>
+        </tr>
+      </thead>
+      <tbody id="closedRows"></tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h3>Recent Signals (Auto Mode)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Symbol</th>
+          <th>Price</th>
+          <th>Signals</th>
+          <th>Confidence</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="pendingRows"></tbody>
+    </table>
+  </div>
+
+  <script>
+    function money(v) {
+      return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(v || 0));
+    }
+    function pct(v) {
+      return `${Number(v || 0).toFixed(2)}%`;
+    }
+    function pnlClass(v) {
+      return Number(v) >= 0 ? "green" : "red";
+    }
+
+    async function request(path, opts = {}) {
+      const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+      return res.json();
+    }
+
+    async function manualScan() {
+      await request("/api/scan/run", { method: "POST" });
+      await load();
+    }
+
+    async function generateReport() {
+      await request("/api/reports/generate", { method: "POST" });
+      alert("Report generated. Check /reports.");
+    }
+
+    async function load() {
+      const data = await request("/api/portfolio");
+      document.getElementById("balance").textContent = money(data.balance);
+      document.getElementById("totalValue").textContent = money(data.totalValue);
+      const ret = document.getElementById("returnPct");
+      ret.textContent = pct(data.totalReturnPct);
+      ret.className = `value ${pnlClass(data.totalReturnPct)}`;
+      document.getElementById("winRate").textContent = pct(data.winRate);
+      document.getElementById("openCount").textContent = data.openPositions.length;
+      document.getElementById("pendingCount").textContent = data.pendingAlerts.filter(a => a.status === "AUTO_EXECUTED").length;
+
+      const openRows = data.openPositions.map((p) => `
+        <tr>
+          <td>${p.symbol}</td>
+          <td>${p.entryPrice.toFixed(2)}</td>
+          <td>${p.currentPrice.toFixed(2)}</td>
+          <td>${p.shares}</td>
+          <td class="${pnlClass(p.pnl)}">${money(p.pnl)}</td>
+          <td class="${pnlClass(p.pnlPct)}">${pct(p.pnlPct)}</td>
+          <td>${p.stopLoss.toFixed(2)}</td>
+          <td>${p.takeProfit.toFixed(2)}</td>
+        </tr>
+      `).join("");
+      document.getElementById("openRows").innerHTML = openRows || '<tr><td colspan="8">No open positions</td></tr>';
+
+      const closedRows = data.closedTrades.slice(0, 200).map((t) => `
+        <tr>
+          <td>${t.symbol}</td>
+          <td>${t.entryPrice.toFixed(2)}</td>
+          <td>${t.exitPrice.toFixed(2)}</td>
+          <td>${t.shares}</td>
+          <td class="${pnlClass(t.pnl)}">${money(t.pnl)}</td>
+          <td class="${pnlClass(t.pnlPct)}">${pct(t.pnlPct)}</td>
+          <td>${t.reason}</td>
+          <td>${(t.signals || []).join(", ")}</td>
+        </tr>
+      `).join("");
+      document.getElementById("closedRows").innerHTML = closedRows || '<tr><td colspan="8">No closed trades</td></tr>';
+
+      const pendingRows = data.pendingAlerts.slice().reverse().slice(0, 100).map((a) => `
+        <tr>
+          <td>${a.id}</td>
+          <td>${a.symbol}</td>
+          <td>${a.price.toFixed(2)}</td>
+          <td>${a.signals.join(", ")}</td>
+          <td>${a.confidence}/10</td>
+          <td>${a.status}</td>
+          <td>AUTO</td>
+        </tr>
+      `).join("");
+      document.getElementById("pendingRows").innerHTML = pendingRows || '<tr><td colspan="7">No alerts</td></tr>';
+    }
+
+    load();
+    setInterval(load, 15000);
+  </script>
+</body>
+</html>

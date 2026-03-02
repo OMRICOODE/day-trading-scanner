@@ -1,0 +1,7 @@
+node_modules/
+.env
+reports/*.html
+!reports/index.html
+data/state.json
+data/scan-log.json
+*.log
